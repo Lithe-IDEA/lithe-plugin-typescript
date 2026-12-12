@@ -2,6 +2,8 @@
   "schemaVersion": 0,
   "id": "io.github.lithe-idea.typescript-support",
   "displayName": "TypeScript & JavaScript",
+  "license": "Apache-2.0",
+  "icon": "icons/typescript.svg",
   "version": "0.0.2",
   "pluginAPIVersion": 0,
   "requires": {

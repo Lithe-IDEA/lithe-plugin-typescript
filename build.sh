@@ -38,7 +38,8 @@ for os in "${oses[@]}"; do
   if [[ $os == windows ]]; then suffix=.exe; fi
   stage="$scratch/$tag"; root="$stage/$id"
   mkdir -p "$root/bin"
-  cp -R grammars templates l10n "$root/"
+  cp -R grammars templates l10n icons "$root/"
+  cp LICENSE THIRD-PARTY-NOTICES.md "$root/"
   sed "s|bin/backend|bin/backend$suffix|" plugin.json > "$root/plugin.json"
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath -o "$root/bin/backend$suffix" ./backend/cmd/backend
   pkg=${tag/windows/win32}
