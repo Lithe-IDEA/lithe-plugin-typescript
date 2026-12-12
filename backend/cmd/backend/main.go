@@ -10,7 +10,7 @@ import (
 )
 
 func main() {
-	backend := lithe.NewBackend("typescript-support").Version("0.0.1")
+	backend := lithe.NewBackend("typescript-support").Version("0.0.2")
 	var err error
 	if len(os.Args) == 2 && os.Args[1] == "--build" {
 		err = provider.Register(backend)

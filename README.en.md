@@ -1,12 +1,12 @@
 # TypeScript & JavaScript Support for Lithe
 
-[简体中文](README.md) · English · [Releases](https://github.com/Lithe-IDEA/lithe-plugin-typescript/releases) · [Feature matrix](docs/feature-matrix.md) · [v0.0.1 notes](docs/releases/v0.0.1.md)
+[简体中文](README.md) · English · [Releases](https://github.com/Lithe-IDEA/lithe-plugin-typescript/releases) · [Feature matrix](docs/feature-matrix.md) · [v0.0.2 notes](docs/releases/v0.0.2.md)
 
 Edit JS, JSX, TS and TSX in Lithe Desktop. Discover scripts and tests from package.json, inspect declared dependencies and launch development tasks. TypeScript Native 7.1.1 RC and its language server are bundled.
 
 ## Install and compatibility
 
-This repository publishes unsigned v0.0.1 previews for recent Lithe Desktop versions supporting plugin contract v0 and the declared capabilities. Download the ZIP for your OS and CPU, choose Install from Disk in Lithe plugin settings, and review the plugin ID, programs and permissions. Uninstall any locally built 0.1.0 package first.
+This repository publishes unsigned v0.0.2 previews for recent Lithe Desktop versions supporting plugin contract v0 and the declared capabilities. Download the ZIP for your OS and CPU, choose Install from Disk in Lithe plugin settings, and review the plugin ID, programs and permissions. Uninstall any locally built 0.1.0 package first.
 
 Build tasks, tests and run targets can execute project code or access the network. Only grant execution permission to trusted projects.
 
