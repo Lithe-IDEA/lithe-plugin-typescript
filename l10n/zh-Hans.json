@@ -1,0 +1,7 @@
+{
+  "settings": {
+    "singleThreaded": {
+      "title": "限制为单个 Go 执行线程（重启语言服务生效）"
+    }
+  }
+}
