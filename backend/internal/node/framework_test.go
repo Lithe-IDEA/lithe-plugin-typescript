@@ -1,4 +1,4 @@
-package main
+package node
 
 import (
 	"context"
@@ -15,7 +15,7 @@ func TestFrameworks(t *testing.T) {
 	if os.Getenv("TEST_FRAMEWORKS") != "1" {
 		t.Skip("set TEST_FRAMEWORKS=1")
 	}
-	dir, e := filepath.Abs("dist/runner-fixture")
+	dir, e := filepath.Abs("../../../dist/runner-fixture")
 	if e != nil {
 		t.Fatal(e)
 	}

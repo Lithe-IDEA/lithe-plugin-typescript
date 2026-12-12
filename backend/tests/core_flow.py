@@ -1,4 +1,4 @@
-"""Opt-in host Core integration: python3 tests/core_flow.py BACKEND CORE_SHARED_LIBRARY."""
+"""Opt-in host Core integration: python3 backend/tests/core_flow.py BACKEND CORE_SHARED_LIBRARY."""
 import ctypes as c
 import json
 import os
@@ -10,11 +10,14 @@ import sys
 import tempfile
 import hashlib
 
-backend, library = map(lambda p: Path(p).resolve(), sys.argv[1:])
+if len(sys.argv) != 3:
+    sys.exit('usage: {} BACKEND CORE_SHARED_LIBRARY'.format(sys.argv[0]))
+backend, library = (Path(p).resolve(strict=True) for p in sys.argv[1:])
+repo = Path(__file__).resolve().parents[2]
 lib = c.CDLL(str(library))
 lib.lithe_core_execute_json.restype = c.c_void_p
 lib.lithe_core_free_string.argtypes = [c.c_void_p]
-manifest = json.loads(Path('plugin.json').read_text())
+manifest = json.loads((repo / 'plugin.json').read_text(encoding='utf-8'))
 system = manifest['buildSystems'][0]
 bid = system['id']
 
@@ -46,7 +49,7 @@ def flow(ws, p):
         if method.split('/')[-1] in ('execute', 'prepareRun', 'prepareDebug', 'test'):
             params['operationID'] = str(seq)
         body = json.dumps(frame).encode()
-        p.stdin.write(f'Content-Length: {len(body)}\r\n\r\n'.encode() + body)
+        p.stdin.write('Content-Length: {}\r\n\r\n'.format(len(body)).encode() + body)
         p.stdin.flush()
         while not notify:
             size = 0
@@ -125,14 +128,16 @@ def flow(ws, p):
 
 core('plugins.declarative.validate', manifest=manifest, hostCapabilities={k:[v] for k,v in manifest['requires'].items()})
 def package_state():
-    return {str(f):hashlib.sha256(f.read_bytes()).digest() for root in ['templates','grammars','l10n'] for f in Path(root).rglob('*') if f.is_file()}
+    return {str(f):hashlib.sha256(f.read_bytes()).digest() for root in ['templates','grammars','l10n'] for f in (repo / root).rglob('*') if f.is_file()}
 
 
 before = package_state()
 for generator in manifest['projectGenerators']:
     with tempfile.TemporaryDirectory() as tmp:
         ws = Path(tmp).resolve() / ('sample ' + generator['id'])
-        shutil.copytree(generator['steps'][0]['source'], ws)
+        shutil.copytree(repo / generator['steps'][0]['source'], ws)
+        if not backend.is_file() or not os.access(backend, os.X_OK):
+            sys.exit('backend is not an executable file: {}'.format(backend))
         with sp.Popen([backend, '--build'], cwd=ws, stdin=sp.PIPE, stdout=sp.PIPE, start_new_session=True) as p:
             try:
                 signal.signal(signal.SIGALRM, lambda *_: sys.exit('timeout'))

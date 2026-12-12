@@ -1,13 +1,15 @@
-package main
+package node
 
 import (
 	"context"
-	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
 	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
+	"github.com/Lithe-IDEA/lithe-plugin-typescript/internal/process"
 )
 
 func TestScriptFeatures(t *testing.T) {
@@ -23,11 +25,11 @@ func TestScriptFeatures(t *testing.T) {
 		}
 	}
 	write("app/package.json", `{"name":"web","scripts":{"test:unit":"node --test","dev":"vite","lint":"eslint","start":"node main.js"},"dependencies":{"react":"^19"},"devDependencies":{"vite":"*"}}`)
-	m, e := projectModel(ws, "app")
+	m, e := Model(ws, "app")
 	if e != nil || len(m.Targets) != 2 || m.Targets[0].Name != "dev" || m.Targets[1].Name != "start" {
 		t.Fatal(m, e)
 	}
-	f := features(&ws)
+	f := Provider(&ws)
 	r := lithe.BuildRequest{Root: "app"}
 	deps, e := f.Dependencies(r, nil)
 	if e != nil || len(deps.Dependencies) != 2 || deps.Dependencies[0].Name != "react" {
@@ -60,6 +62,7 @@ func TestScriptFeatures(t *testing.T) {
 		t.Fatal("accepted stale script")
 	}
 }
+
 func TestStarters(t *testing.T) {
 	if os.Getenv("TEST_TOOL") == "" {
 		t.Skip("set TEST_TOOL=1")
@@ -67,7 +70,7 @@ func TestStarters(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
 	for _, lang := range []string{"typescript", "javascript"} {
-		dir, e := filepath.Abs("templates/" + lang)
+		dir, e := filepath.Abs("../../../templates/" + lang)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -75,7 +78,7 @@ func TestStarters(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		result, e := tool(ctx, dir, nil, plan.Executable.Value, plan.Arguments...)
+		result, e := process.Run(ctx, dir, nil, plan.Executable.Value, plan.Arguments...)
 		if e != nil || result.ExitCode != 0 {
 			t.Fatal(result, e)
 		}
