@@ -1,0 +1,111 @@
+name: Release
+
+# Push v<version> to build six archives and publish the matching release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [darwin, linux, windows]
+        goarch: [arm64, amd64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Fetch pinned Go SDK
+        shell: bash
+        run: |
+          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
+      - name: Build target archive
+        shell: bash
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: typescript-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/typescript-support-*-*.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: typescript-*
+          merge-multiple: true
+          path: dist
+      - name: Verify tag version and all six manifests
+        env:
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, sys, zipfile
+          tag = os.environ['REF_NAME']
+          version = tag.removeprefix('v')
+          manifest = json.loads(pathlib.Path('plugin.json').read_text())
+          if tag != 'v' + manifest['version']:
+              sys.exit(f'tag {tag} does not match plugin version {manifest["version"]}')
+          expected = {f'typescript-support-{version}-{os}-{arch}.zip' for os in ('darwin','linux','windows') for arch in ('arm64','amd64')}
+          files = {p.name for p in pathlib.Path('dist').glob('*.zip')}
+          if files != expected:
+              sys.exit(f'archive mismatch: missing={sorted(expected-files)} extra={sorted(files-expected)}')
+          for archive in pathlib.Path('dist').glob('*.zip'):
+              with zipfile.ZipFile(archive) as z:
+                  roots = {p.split('/')[0] for p in z.namelist()}
+                  if roots != {manifest['id']}:
+                      sys.exit(f'{archive}: unexpected archive roots {roots}')
+                  packaged = json.loads(z.read(manifest['id'] + '/plugin.json'))
+                  if packaged['version'] != version or packaged['requires'] != manifest['requires']:
+                      sys.exit(f'{archive}: manifest differs from release')
+                  if packaged['vendor']['signatureRequirement'] != 'none':
+                      sys.exit(f'{archive}: community package must not claim a publisher signature')
+          print('Verified six manifests and archive roots.')
+          PY
+          sha256sum dist/*.zip | tee "$RUNNER_TEMP/checksums.txt"
+      - name: Publish GitHub pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          notes="docs/releases/${REF_NAME}.md"
+          [[ -s "$notes" ]] || { echo "Missing release notes: $notes" >&2; exit 1; }
+          {
+            cat "$notes"
+            echo
+            echo 'SHA-256'
+            echo '```'
+            sed 's#^dist/##' "$RUNNER_TEMP/checksums.txt"
+            echo '```'
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$REF_NAME" dist/*.zip --verify-tag --prerelease --title "TypeScript & JavaScript Support $REF_NAME" --notes-file "$RUNNER_TEMP/release-notes.md"
