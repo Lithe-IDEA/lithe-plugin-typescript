@@ -38,10 +38,20 @@ func TestCompletion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	diagnostic := capture{limit: 2048}
+	cmd.Stderr = &diagnostic
 	if err = cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { in.Close(); cancel(); cmd.Wait() }()
+	defer func() {
+		in.Close()
+		if t.Failed() {
+			cancel()
+		}
+		if e := cmd.Wait(); e != nil {
+			t.Errorf("server exit: %v; stderr: %s", e, diagnostic.String())
+		}
+	}()
 	r := bufio.NewReader(out)
 	send := func(b any) {
 		data, e := json.Marshal(b)

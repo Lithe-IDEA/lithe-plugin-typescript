@@ -41,7 +41,8 @@ func registerBuild(b *lithe.Backend) {
 		zh = strings.HasPrefix(locale, "zh")
 		return nil
 	})
-	err := b.Build(lithe.BuildProvider{Model: func(r lithe.BuildRequest, c *lithe.Context) (lithe.BuildModel, error) {
+	p := features(&workspace)
+	p.Model = func(r lithe.BuildRequest, c *lithe.Context) (lithe.BuildModel, error) {
 		if err := c.CheckCancelled(); err != nil {
 			return lithe.BuildModel{}, err
 		}
@@ -54,8 +55,8 @@ func registerBuild(b *lithe.Backend) {
 			return lithe.BuildModel{}, lithe.NewPluginError("model.invalidProject", message)
 		}
 		return m, c.CheckCancelled()
-	}})
-	if err != nil {
+	}
+	if err := b.Build(p); err != nil {
 		os.Exit(1)
 	}
 }
@@ -94,6 +95,9 @@ func projectModel(workspace, instance string) (lithe.BuildModel, error) {
 	for i, key := range names {
 		if key == "" || strings.HasPrefix(key, "-") || strings.ContainsAny(key, "\r\n\x00") || i > 0 && names[i-1] == key {
 			continue
+		}
+		if runnable(key) {
+			m.Targets = append(m.Targets, lithe.BuildTarget{Name: key, Path: ".", Tags: []string{"application"}})
 		}
 		m.Tasks = append(m.Tasks, lithe.BuildTask{Name: key, Template: "script", Path: "."})
 	}

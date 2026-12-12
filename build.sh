@@ -20,7 +20,7 @@ for os in darwin linux windows; do
   if [[ $os == windows ]]; then suffix=.exe; fi
   stage="$scratch/$tag"; root="$stage/$id"
   mkdir -p "$root/bin"
-  cp -R grammars l10n "$root/"
+  cp -R grammars templates l10n "$root/"
   sed "s|"bin/backend"|"bin/backend$suffix"|" plugin.json > "$root/plugin.json"
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath -o "$root/bin/backend$suffix" .
   pkg=${tag/windows/win32}

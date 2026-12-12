@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node main.ts",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22.18.0"
+  }
+}

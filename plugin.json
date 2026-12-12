@@ -10,7 +10,10 @@
     "backend": 0,
     "settings": 0,
     "buildSystems": 0,
-    "buildProviders": 0
+    "buildProviders": 0,
+    "runConfigurationTypes": 0,
+    "projectGenerators": 0,
+    "debugAdapters": 0
   },
   "vendor": {
     "id": "io.github.lithe-idea",
@@ -20,14 +23,17 @@
   "permissions": [
     "languageServer.launch",
     "backend.launch",
-    "process.build"
+    "process.build",
+    "project.generate",
+    "debug.launch"
   ],
   "activationEvents": [
     "onLanguage:typescript",
     "onLanguage:typescriptreact",
     "onLanguage:javascript",
     "onLanguage:javascriptreact",
-    "onBuildSystem:npm"
+    "onBuildSystem:npm",
+    "onDebug:jsdebug"
   ],
   "languages": [
     {
@@ -322,6 +328,14 @@
       "page": {
         "languageID": "typescript"
       }
+    },
+    {
+      "id": "debuggerPath",
+      "type": "file",
+      "scope": "global",
+      "effect": "nextRun",
+      "default": "",
+      "title": "JavaScript stdio DAP executable"
     }
   ],
   "buildSystems": [
@@ -353,8 +367,8 @@
         "arguments": [
           "--build"
         ],
-        "executesProjectCode": false,
-        "mayUseNetwork": false
+        "executesProjectCode": true,
+        "mayUseNetwork": true
       },
       "model": {
         "source": "provider"
@@ -365,18 +379,164 @@
           "displayName": "npm run",
           "group": "other",
           "fromModel": true,
+          "arguments": [],
+          "source": "provider"
+        }
+      ],
+      "sync": {
+        "watch": [
+          "package.json",
+          "pnpm-lock.yaml",
+          "yarn.lock",
+          "bun.lock",
+          "bun.lockb",
+          "package-lock.json",
+          "pnpm-workspace.yaml"
+        ]
+      },
+      "runConfigurationTypes": [
+        {
+          "id": "launch",
+          "displayName": "npm Script",
+          "fields": [
+            {
+              "id": "script",
+              "title": "Script name",
+              "kind": "text",
+              "required": true
+            }
+          ],
           "arguments": [
             "run",
-            "${task.name}",
+            "${field:script}",
             "--",
             "${userArguments}"
           ]
         }
       ],
-      "sync": {
-        "watch": [
-          "package.json"
+      "dependencies": {
+        "source": "provider",
+        "scopes": [
+          "workspace",
+          "project"
         ]
+      },
+      "test": {
+        "source": "provider",
+        "scopes": [
+          "workspace"
+        ],
+        "filters": [
+          "suite",
+          "case"
+        ],
+        "arguments": [],
+        "discovery": true
+      },
+      "run": [
+        {
+          "id": "launch",
+          "source": "provider",
+          "fromTargets": {
+            "tags": [
+              "application"
+            ]
+          },
+          "arguments": []
+        }
+      ]
+    }
+  ],
+  "projectGenerators": [
+    {
+      "id": "javascript",
+      "displayName": "JavaScript",
+      "section": "project",
+      "fields": [],
+      "requirements": [
+        {
+          "languageID": "javascript"
+        },
+        {
+          "buildSystemID": "npm"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "files",
+          "source": "templates/javascript"
+        }
+      ],
+      "openFiles": [
+        "main.js"
+      ]
+    },
+    {
+      "id": "typescript",
+      "displayName": "TypeScript",
+      "section": "project",
+      "fields": [],
+      "requirements": [
+        {
+          "languageID": "typescript"
+        },
+        {
+          "buildSystemID": "npm"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "files",
+          "source": "templates/typescript"
+        }
+      ],
+      "openFiles": [
+        "main.ts"
+      ]
+    }
+  ],
+  "debugAdapters": [
+    {
+      "id": "jsdebug",
+      "displayName": "JavaScript DAP",
+      "requests": [
+        "launch"
+      ],
+      "selectors": [
+        {
+          "targetKinds": [
+            "file"
+          ],
+          "languageIDs": [
+            "javascript",
+            "typescript"
+          ]
+        }
+      ],
+      "configurationTypes": [
+        "pwa-node"
+      ],
+      "configurations": {
+        "launch": {
+          "targetBindings": {
+            "program": "target.path",
+            "cwd": "target.workingDirectory",
+            "args": "target.arguments",
+            "env": "target.environment"
+          }
+        }
+      },
+      "launch": {
+        "executableSetting": "debuggerPath",
+        "process": {
+          "launch": {
+            "kind": "systemCommand",
+            "commands": [
+              "js-debug-stdio"
+            ]
+          }
+        },
+        "transport": "stdio"
       }
     }
   ]

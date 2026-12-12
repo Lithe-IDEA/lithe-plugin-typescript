@@ -2,6 +2,21 @@
   "settings": {
     "singleThreaded": {
       "title": "限制为单个 Go 执行线程（重启语言服务生效）"
+    },
+    "debuggerPath": {
+      "title": "JavaScript 标准输入输出 DAP 可执行文件"
+    }
+  },
+  "runConfigurationTypes": {
+    "npm": {
+      "launch": {
+        "displayName": "npm 脚本",
+        "fields": {
+          "script": {
+            "title": "脚本名称"
+          }
+        }
+      }
     }
   }
 }

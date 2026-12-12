@@ -11,7 +11,7 @@ import (
 func resolve(raw json.RawMessage, _ *lithe.Context) (any, error) {
 	var req struct {
 		ServerID string
-		Settings map[string]bool
+		Settings struct{ SingleThreaded bool }
 	}
 	if json.Unmarshal(raw, &req) != nil {
 		return nil, lithe.NewPluginError("launch.invalidRequest", "Invalid launch request / 启动参数无效")
@@ -26,7 +26,7 @@ func resolve(raw json.RawMessage, _ *lithe.Context) (any, error) {
 		path += ".exe"
 	}
 	env := map[string]string{}
-	if req.Settings["singleThreaded"] {
+	if req.Settings.SingleThreaded {
 		env["GOMAXPROCS"] = "1"
 	}
 	return map[string]any{"executable": map[string]string{"kind": "packaged", "path": path}, "arguments": []string{"--lsp", "--stdio"}, "environment": env}, nil
