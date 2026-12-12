@@ -4,22 +4,35 @@ cd "$(dirname "$0")"
 core=${LITHE_CORE:-../Lithe-core-rust}
 pin=7b9c5fdd20532ef0d4f6398679537efc89e58058
 go_version=1.27.4
-version=$(sed -n 's/^\s*go \([0-9.]*\)$/\1/p' backend/go.mod)
+version=$(sed -n 's/^go \([0-9.]*\)$/\1/p' backend/go.mod)
 plugin_version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' plugin.json)
-[[ $version == "$go_version" && $plugin_version == 0.0.1 ]] || { echo "Go and plugin version pins must agree" >&2; exit 1; }
+[[ $version == "$go_version" ]] || { echo "Expected Go $go_version in backend/go.mod" >&2; exit 1; }
+[[ $plugin_version =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo "Expected MAJOR.MINOR.PATCH in plugin.json" >&2; exit 1; }
 [[ $(git -C "$core" rev-parse HEAD) == "$pin" ]] || { echo "Expected Core $pin" >&2; exit 1; }
 [[ -z $(git -C "$core" status --porcelain -- shared/plugins/sdk/go) ]] || { echo "Core Go SDK has local changes" >&2; exit 1; }
-for tool in go zip unzip curl openssl tar rg; do command -v "$tool" >/dev/null; done
+command -v go >/dev/null
+command -v zip >/dev/null
+command -v unzip >/dev/null
+for tool in curl openssl tar; do command -v "$tool" >/dev/null; done
 mkdir -p dist
 scratch=$(mktemp -d "$PWD/dist/build.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 export GOWORK="$scratch/go.work"
 go work init ./backend "$core/shared/plugins/sdk/go"
-(cd backend && go test -race -count=1 -timeout 120s ./...)
-(cd backend && go vet ./...)
+# Keep native checks for local builds; CI runs them independently of packaging.
+if [[ -z ${GOOS:-} && -z ${GOARCH:-} ]]; then
+  (cd backend && go test -race -count=1 -timeout 120s ./...)
+  (cd backend && go vet ./...)
+fi
 id=io.github.lithe-idea.typescript-support
-for os in darwin linux windows; do
- for cpu in arm64 x64; do
+oses=(darwin linux windows)
+cpus=(arm64 x64)
+if [[ -n "${GOOS:-}" ]]; then oses=("${GOOS}"); fi
+if [[ -n "${GOARCH:-}" ]]; then
+ case "$GOARCH" in amd64) cpus=(x64) ;; arm64) cpus=(arm64) ;; *) echo "Unsupported GOARCH: $GOARCH" >&2; exit 1 ;; esac
+fi
+for os in "${oses[@]}"; do
+ for cpu in "${cpus[@]}"; do
   tag="$os-$cpu"; suffix=''; arch=$cpu
   if [[ $cpu == x64 ]]; then arch=amd64; fi
   if [[ $os == windows ]]; then suffix=.exe; fi
@@ -39,8 +52,9 @@ for os in darwin linux windows; do
   chmod +x "$root/server/tsc$suffix"
   out="$id-$plugin_version-$tag.zip"
   (cd "$stage" && COPYFILE_DISABLE=1 zip -q -X -r "$out" "$id" && unzip -tq "$out")
-  unzip -Z1 "$stage/$out" | rg -q "^$id/bin/backend$suffix$"
-  unzip -Z1 "$stage/$out" | rg -q "^$id/server/tsc$suffix$"
+  unzip -Z1 "$stage/$out" > "$scratch/archive-files"
+  grep -q "^$id/bin/backend$suffix$" "$scratch/archive-files"
+  grep -Fxq "$id/server/tsc$suffix" "$scratch/archive-files"
   mv "$stage/$out" dist/
  done
 done
