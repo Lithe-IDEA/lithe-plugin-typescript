@@ -1,37 +1,59 @@
-# TypeScript & JavaScript Support — 0.0.1 preview
+# TypeScript & JavaScript Support for Lithe
 
-预发布包，未签名。固定 npm @typescript/typescript-<platform> 7.1.1-rc，构建时按 typescript-7.1.1-rc.sha512 校验，随包带 tsc、标准库和 LICENSE、NOTICE。无需 Node 运行语言服务器。 不会在运行时下载资源。
+简体中文 · [English](README.en.md) · [插件版本](https://github.com/Lithe-IDEA/lithe-plugin-typescript/releases) · [功能矩阵](docs/feature-matrix.md) · [0.0.1 发行说明](docs/releases/v0.0.1.md)
 
-## Build
+在 Lithe Desktop 中编辑 JS、JSX、TS 和 TSX。从 package.json 发现运行脚本及测试，检查声明依赖并启动开发任务。TypeScript Native 7.1.1 RC 和语言服务器随插件提供。
 
-Go 1.27.4, bash, zip, unzip, curl, OpenSSL, tar. Set LITHE_CORE to a clean local checkout at 7b9c5fdd20532ef0d4f6398679537efc89e58058 (contract v1, official Go SDK). Run bash build.sh. The script verifies the SDK source revision, creates a disposable Go workspace, tests and vets, and cross-builds six ZIPs under dist/. No persistent server cache is shared across worktrees. For direct tests run go work init . "$LITHE_CORE/shared/plugins/sdk/go" once in a fresh clone; then set LSP_BIN to the absolute path of the extracted server/tsc and run go test -count=1 -timeout 25s ./... .
+## 安装与版本
 
-## Feature matrix · 2026-12-12
+本仓库发布未签名的 0.0.1 预览版，适用于支持插件契约 v0 和清单所列能力的近期 Lithe Desktop。下载与系统和处理器架构对应的 ZIP，在 Lithe 插件设置选择“从磁盘安装”，并检查安装审查显示的插件标识、程序和权限。若安装过本地 0.1.0 开发构建，请先卸载。
 
-| Capability / evidence | macOS arm64 | macOS x64, Windows & Linux x64/arm64 |
-|---|---|---|
-| ZIP, manifest, l10n, entries (build.sh, plugin.json) | checked | checked, not executed |
-| Activation and setting plans (main_test.go) | passed | not run |
-| Direct TypeScript 7.1.1-rc completion + shutdown (integration_test.go) | 48/50 clean exits; 2 context canceled | not run |
-| npm script discovery and execution (provider_test.go, TEST_TOOL=1) | passed | not run |
-| Desktop install, grammar rendering, translation, multi-language session sharing, logs, uninstallation and read-only audit | pending | pending |
-| Automatic and saved manual launch, blocked untrusted run (tests/core_flow.py) | passed via Core | not run |
-| JS and TS template startup; npm script tests (features_test.go, tests/core_flow.py) | passed | not run |
-| Package manager selection and dependency groups (features_test.go) | passed | not run |
-| Jest 30.5.2 and Vitest 5.1.2 case selection (runner_test.go) | passed | not run |
+构建系统任务、测试及启动工程程序可能执行项目代码或访问网络。仅对可信项目授权。
 
-Development only: [upstream watcher race](https://github.com/microsoft/typescript-go/pull/4845). Same 50-session test on macOS arm64: 7.0.2 had 14 nil-map panics. RC had none, but two nonzero exits. Do not release until shutdown is verified.
+Plugin ID: `io.github.lithe-idea.typescript-support`. Minimum desktop API: 0.
 
-## Project workflows
+## TypeScript 和 JavaScript
 
-Use Node >=22.18 for the TypeScript starter. Run targets: dev, start, serve and preview (including colon variants). Automatic and task runs select npm, pnpm, Yarn or Bun via packageManager or project/ancestor locks. Ambiguous locks need explicit selection. The manual form is npm-specific. Dependencies are declared ranges, not a resolved lock graph. Script tests are always available when declared. Plain jest (30.5.x) and vitest / vitest run (5.x) scripts with local installations support per-case discovery. No runtime installation. A compatible external stdio JavaScript DAP must be configured; JS debugging is unverified.
+插件内含 TypeScript Native 7.1.1 RC 和 TypeScript 标准库。JS、JSX、TS 和 TSX 提供基础语法行为；当前没有自带格式化器或调试适配器。
 
-Optional framework fixtures in a clean clone: install with npm install --prefix dist/runner-fixture --ignore-scripts --no-audit --no-fund vitest@5.1.2 jest@30.5.2, then TEST_FRAMEWORKS=1 go test -run TestFrameworks -timeout 70s .
+构建窗口按 package.json 的 Scripts 生成任务；dev、start、serve、preview 及冒号变体另生成自动运行配置。自定义运行配置表单仅支持 npm；自动发现优先使用 packageManager 声明，再查找工作区锁文件，最后回退到 npm。冲突锁文件要求 package.json 声明 packageManager。不会自动安装依赖；npm、pnpm、Yarn 或 Bun 必须预先安装。
 
-## Host integration
+依赖视图显示 package.json 声明的直接依赖范围。test 和 test:* 脚本显示在测试视图。使用本地 Jest 30.5.x 或 Vitest 5.x，且测试脚本为不带额外参数的 jest、vitest 或 vitest run 时，可按单个用例运行；自定义包装命令保留脚本级执行。
 
-On macOS, run python3 -B tests/core_flow.py /absolute/path/to/backend /absolute/path/to/liblithe_core.dylib from the repo or extracted package (use the script's absolute path there). Tested against desktop Core 0dfed6aecc45c9da6ae054c334afe5d33dee3496. The test copies starters to temporary workspaces and emulates desktop target selection; it exercises real SDK stdio and Core planning/decoding, not GUI installation or clicks. Use TEST_TOOL=1 and LSP_BIN together with go test -race -count=1 -timeout 155s ./... for local tools.
+New Project 提供离线 JavaScript 和 TypeScript 命令行模板。TypeScript 模板要求 Node 22.18 或更高版本。单线程设置限制编译服务并行度，变更后重启语言服务。JavaScript 调试需要用户在宿主全局设置中指定兼容的 stdio DAP 程序；未捆绑，真实断点验收尚未完成。
 
-## Permissions and logging
+**已知问题：** TypeScript Native 7.1.1 RC 的 50 次快速初始化、补全与关闭测试中，48 次正常退出，2 次以 context canceled 非零退出。7.0.2 对照运行出现 14 次 watcher nil-map panic；切换 RC 后未复现，但关闭竞态仍待解决。
 
-project.generate provides offline starters, process.build runs user-requested project tools in trusted workspaces, debug.launch starts the configured adapter. Project tools may execute project code and use the network. Model discovery itself reads project data. The separate --build backend uses SDK litheLogging v0 for request outcomes (INFO success, ERROR failures, cancellation excluded); no private logs. Host observes language server and adapter lifecycles. Desktop log routing, cancellation cleanup, translated UI and install review still need verification.
+## 后端目录
+
+`backend/cmd/backend` 选择协议模式并注册服务；`backend/internal/language` 管理语言服务，`backend/internal/node` 解析 npm 工程模型和测试，`backend/internal/provider` 接入 SDK，`backend/internal/process` 管理子进程，`backend/internal/workspace` 限制工作区文件访问。Go 模块和 Go 测试独立位于 `backend/`；Host Core 测试脚本位于 `backend/tests/`。
+
+## 日志与安全
+
+操作结果经官方 Go SDK 的 litheLogging v0 上报。运行、构建和测试会启动外部程序；不要在不可信工程上执行。
+
+## 构建、测试和复现
+
+Go 1.27.4 · Git · Bash · zip/unzip · curl · OpenSSL · tar
+
+从仓库根目录运行。将固定 Core checkout 到相邻目录：
+
+```bash
+git clone https://github.com/Lithe-IDEA/Lithe-core-rust.git ../Lithe-core-rust
+git -C ../Lithe-core-rust checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+export LITHE_CORE="$(cd ../Lithe-core-rust && pwd)"
+go test -race -count=1 -timeout 120s ./backend/...
+go vet ./backend/...
+bash build.sh
+```
+
+构建脚本临时创建 Go workspace。单独运行 Go 命令前，可运行 `go work init ./backend "$LITHE_CORE/shared/plugins/sdk/go"`。
+
+Host Core 集成测试需要已编译的后端可执行文件和 Core 共享库。以下命令会先构建后端，再运行流程测试（动态库后缀以 macOS 为例）：
+
+```bash
+(cd backend && go build -o ../dist/backend ./cmd/backend)
+python3 -B backend/tests/core_flow.py "$PWD/dist/backend" /absolute/path/to/liblithe_core.dylib
+```
+
+可选：在忽略目录 `dist/runner-fixture` 安装 Jest 30.5.x 和 Vitest 5.x 后，运行 `TEST_FRAMEWORKS=1 go test -race -run TestFrameworks ./backend/internal/node`。设置 `LSP_BIN` 可启用真实语言服务补全测试。

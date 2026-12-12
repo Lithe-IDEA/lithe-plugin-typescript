@@ -1,4 +1,4 @@
-package main
+package node
 
 import (
 	"context"
@@ -20,19 +20,20 @@ func TestProject(t *testing.T) {
 			t.Fatal(e)
 		}
 	}
-	if _, e := projectModel(root, "../outside"); e == nil {
+	if _, e := Model(root, "../outside"); e == nil {
 		t.Fatal("accepted parent")
 	}
 	write("package.json", `{"name":"demo","scripts":{"test":"node -v","build":"node -v","--version":"node -v"}}`)
-	m, err := projectModel(root, "app")
+	m, err := Model(root, "app")
 	if err != nil || len(m.Projects) != 1 || m.Projects[0].Name != "demo" || len(m.Tasks) != 2 || m.Tasks[0].Name != "build" || m.Tasks[1].Name != "test" {
 		t.Fatal(m, err)
 	}
 	write("package.json", "{")
-	if _, e := projectModel(root, "app"); e == nil {
+	if _, e := Model(root, "app"); e == nil {
 		t.Fatal("accepted malformed input")
 	}
 }
+
 func TestToolIntegration(t *testing.T) {
 	if os.Getenv("TEST_TOOL") == "" {
 		t.Skip("set TEST_TOOL=1 for real tool")
@@ -51,7 +52,7 @@ func TestToolIntegration(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "package.json"), []byte(`{"name":"demo","scripts":{"sample":"node -v"}}`), 0644); err != nil {
 		t.Fatal(err)
 	}
-	m, err := projectModel(dir, ".")
+	m, err := Model(dir, ".")
 	if err != nil || len(m.Tasks) != 1 || m.Tasks[0].Name != "sample" {
 		t.Fatal(m, err)
 	}

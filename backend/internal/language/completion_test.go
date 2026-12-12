@@ -1,4 +1,4 @@
-package main
+package language
 
 import (
 	"bufio"
@@ -13,6 +13,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/Lithe-IDEA/lithe-plugin-typescript/internal/process"
 )
 
 // Direct stdio smoke test, independent of the desktop's private state.
@@ -23,7 +25,7 @@ func TestCompletion(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
 	defer cancel()
-	plan, err := resolve([]byte(`{"serverID":"typescript"}`), nil)
+	plan, err := Resolve([]byte(`{"serverID":"typescript"}`), nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -38,8 +40,8 @@ func TestCompletion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	diagnostic := capture{limit: 2048}
-	cmd.Stderr = &diagnostic
+	diagnostic := process.NewCapture(2048)
+	cmd.Stderr = diagnostic
 	if err = cmd.Start(); err != nil {
 		t.Fatal(err)
 	}

@@ -1,15 +1,18 @@
-package main
+package node
 
 import (
 	"context"
 	"encoding/json"
-	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
 	"io/fs"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
+	"github.com/Lithe-IDEA/lithe-plugin-typescript/internal/process"
+	workspacefs "github.com/Lithe-IDEA/lithe-plugin-typescript/internal/workspace"
 )
 
 // Only take over plain, project-local test commands. Do not guess how to
@@ -42,7 +45,7 @@ func localRunner(dir string, p manifest) (runner, bool) {
 	if r.jest {
 		name = "jest"
 	}
-	if readDocument(root, "node_modules/"+name+"/package.json", &meta) != nil {
+	if workspacefs.ReadDocument(root, "node_modules/"+name+"/package.json", &meta) != nil {
 		return r, false
 	}
 	if r.jest {
@@ -50,6 +53,7 @@ func localRunner(dir string, p manifest) (runner, bool) {
 	}
 	return r, strings.HasPrefix(meta.Version, "5.")
 }
+
 func (r runner) list(ctx context.Context, dir string, env map[string]string) (out []lithe.BuildTest, err error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -57,7 +61,7 @@ func (r runner) list(ctx context.Context, dir string, env map[string]string) (ou
 	if r.jest {
 		args = []string{r.file, "--collectTests", "--json", "--runInBand"}
 	}
-	result, e := runCommand(ctx, dir, env, true, "node", args...)
+	result, e := process.RunCommand(ctx, dir, env, true, "node", args...)
 	if e != nil {
 		return nil, e
 	}
@@ -103,6 +107,7 @@ func (r runner) list(ctx context.Context, dir string, env map[string]string) (ou
 	}
 	return out, nil
 }
+
 func (r runner) run(ctx context.Context, dir string, env map[string]string, suite, name string) (lithe.BuildResult, error) {
 	if !fs.ValidPath(suite) || !filepath.IsLocal(suite) || strings.Contains(suite, "\\") || suite == "." {
 		return lithe.BuildResult{}, fs.ErrInvalid
@@ -115,5 +120,5 @@ func (r runner) run(ctx context.Context, dir string, env map[string]string, suit
 	if name != "" {
 		args = append(args, "--testNamePattern", "^"+regexp.QuoteMeta(name)+"$")
 	}
-	return tool(ctx, dir, env, "node", args...)
+	return process.Run(ctx, dir, env, "node", args...)
 }
