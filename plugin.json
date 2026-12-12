@@ -1,0 +1,543 @@
+{
+  "schemaVersion": 0,
+  "id": "io.github.lithe-idea.typescript-support",
+  "displayName": "TypeScript & JavaScript",
+  "version": "0.1.0",
+  "pluginAPIVersion": 0,
+  "requires": {
+    "languages": 0,
+    "languageServers": 0,
+    "backend": 0,
+    "settings": 0,
+    "buildSystems": 0,
+    "buildProviders": 0,
+    "runConfigurationTypes": 0,
+    "projectGenerators": 0,
+    "debugAdapters": 0
+  },
+  "vendor": {
+    "id": "io.github.lithe-idea",
+    "displayName": "Lithe",
+    "signatureRequirement": "publisherPackage"
+  },
+  "permissions": [
+    "languageServer.launch",
+    "backend.launch",
+    "process.build",
+    "project.generate",
+    "debug.launch"
+  ],
+  "activationEvents": [
+    "onLanguage:typescript",
+    "onLanguage:typescriptreact",
+    "onLanguage:javascript",
+    "onLanguage:javascriptreact",
+    "onBuildSystem:npm",
+    "onDebug:jsdebug"
+  ],
+  "languages": [
+    {
+      "id": "typescript",
+      "displayName": "TypeScript",
+      "fileExtensions": [
+        "ts",
+        "mts",
+        "cts"
+      ],
+      "projectFileNames": [
+        "package.json",
+        "tsconfig.json",
+        "jsconfig.json"
+      ],
+      "grammar": {
+        "kind": "textmate",
+        "path": "grammars/typescript.tmLanguage.json"
+      },
+      "configuration": {
+        "lineComment": "//",
+        "blockComment": [
+          "/*",
+          "*/"
+        ],
+        "brackets": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ]
+        ],
+        "autoClosingPairs": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ],
+          [
+            "\"",
+            "\""
+          ],
+          [
+            "'",
+            "'"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "typescriptreact",
+      "displayName": "TSX",
+      "fileExtensions": [
+        "tsx"
+      ],
+      "projectFileNames": [
+        "package.json",
+        "tsconfig.json",
+        "jsconfig.json"
+      ],
+      "grammar": {
+        "kind": "textmate",
+        "path": "grammars/typescriptreact.tmLanguage.json"
+      },
+      "configuration": {
+        "lineComment": "//",
+        "blockComment": [
+          "/*",
+          "*/"
+        ],
+        "brackets": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ]
+        ],
+        "autoClosingPairs": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ],
+          [
+            "\"",
+            "\""
+          ],
+          [
+            "'",
+            "'"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "javascript",
+      "displayName": "JavaScript",
+      "fileExtensions": [
+        "js",
+        "mjs",
+        "cjs"
+      ],
+      "projectFileNames": [
+        "package.json",
+        "tsconfig.json",
+        "jsconfig.json"
+      ],
+      "grammar": {
+        "kind": "textmate",
+        "path": "grammars/javascript.tmLanguage.json"
+      },
+      "configuration": {
+        "lineComment": "//",
+        "blockComment": [
+          "/*",
+          "*/"
+        ],
+        "brackets": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ]
+        ],
+        "autoClosingPairs": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ],
+          [
+            "\"",
+            "\""
+          ],
+          [
+            "'",
+            "'"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "javascriptreact",
+      "displayName": "JSX",
+      "fileExtensions": [
+        "jsx"
+      ],
+      "projectFileNames": [
+        "package.json",
+        "tsconfig.json",
+        "jsconfig.json"
+      ],
+      "grammar": {
+        "kind": "textmate",
+        "path": "grammars/javascriptreact.tmLanguage.json"
+      },
+      "configuration": {
+        "lineComment": "//",
+        "blockComment": [
+          "/*",
+          "*/"
+        ],
+        "brackets": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ]
+        ],
+        "autoClosingPairs": [
+          [
+            "{",
+            "}"
+          ],
+          [
+            "[",
+            "]"
+          ],
+          [
+            "(",
+            ")"
+          ],
+          [
+            "\"",
+            "\""
+          ],
+          [
+            "'",
+            "'"
+          ]
+        ]
+      }
+    }
+  ],
+  "languageServers": [
+    {
+      "languageID": "typescript",
+      "languageIdentifier": "typescript",
+      "launch": {
+        "kind": "backend",
+        "function": "launch.resolve"
+      }
+    },
+    {
+      "languageID": "typescriptreact",
+      "languageIdentifier": "typescriptreact",
+      "launch": {
+        "kind": "backend",
+        "function": "launch.resolve"
+      }
+    },
+    {
+      "languageID": "javascript",
+      "languageIdentifier": "javascript",
+      "launch": {
+        "kind": "backend",
+        "function": "launch.resolve"
+      }
+    },
+    {
+      "languageID": "javascriptreact",
+      "languageIdentifier": "javascriptreact",
+      "launch": {
+        "kind": "backend",
+        "function": "launch.resolve"
+      }
+    }
+  ],
+  "backend": {
+    "launch": {
+      "kind": "packaged",
+      "path": "bin/backend"
+    },
+    "arguments": []
+  },
+  "settings": [
+    {
+      "id": "singleThreaded",
+      "type": "boolean",
+      "scope": "project",
+      "title": "Use a single Go worker (restart server)",
+      "default": false,
+      "page": {
+        "languageID": "typescript"
+      }
+    },
+    {
+      "id": "debuggerPath",
+      "type": "file",
+      "scope": "global",
+      "effect": "nextRun",
+      "default": "",
+      "title": "JavaScript stdio DAP executable"
+    }
+  ],
+  "buildSystems": [
+    {
+      "id": "npm",
+      "displayName": "npm",
+      "detection": {
+        "markers": [
+          "package.json"
+        ],
+        "nesting": "separate",
+        "ignoredPaths": [
+          "node_modules/"
+        ]
+      },
+      "invocation": {
+        "executables": [
+          {
+            "kind": "command",
+            "command": "npm"
+          }
+        ]
+      },
+      "provider": {
+        "launch": {
+          "kind": "packaged",
+          "path": "bin/backend"
+        },
+        "arguments": [
+          "--build"
+        ],
+        "executesProjectCode": true,
+        "mayUseNetwork": true
+      },
+      "model": {
+        "source": "provider"
+      },
+      "tasks": [
+        {
+          "id": "script",
+          "displayName": "npm run",
+          "group": "other",
+          "fromModel": true,
+          "arguments": [],
+          "source": "provider"
+        }
+      ],
+      "sync": {
+        "watch": [
+          "package.json",
+          "pnpm-lock.yaml",
+          "yarn.lock",
+          "bun.lock",
+          "bun.lockb",
+          "package-lock.json",
+          "pnpm-workspace.yaml"
+        ]
+      },
+      "runConfigurationTypes": [
+        {
+          "id": "launch",
+          "displayName": "npm Script",
+          "fields": [
+            {
+              "id": "script",
+              "title": "Script name",
+              "kind": "text",
+              "required": true
+            }
+          ],
+          "arguments": [
+            "run",
+            "${field:script}",
+            "--",
+            "${userArguments}"
+          ]
+        }
+      ],
+      "dependencies": {
+        "source": "provider",
+        "scopes": [
+          "workspace",
+          "project"
+        ]
+      },
+      "test": {
+        "source": "provider",
+        "scopes": [
+          "workspace"
+        ],
+        "filters": [
+          "suite",
+          "case"
+        ],
+        "arguments": [],
+        "discovery": true
+      },
+      "run": [
+        {
+          "id": "launch",
+          "source": "provider",
+          "fromTargets": {
+            "tags": [
+              "application"
+            ]
+          },
+          "arguments": []
+        }
+      ]
+    }
+  ],
+  "projectGenerators": [
+    {
+      "id": "javascript",
+      "displayName": "JavaScript",
+      "section": "project",
+      "fields": [],
+      "requirements": [
+        {
+          "languageID": "javascript"
+        },
+        {
+          "buildSystemID": "npm"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "files",
+          "source": "templates/javascript"
+        }
+      ],
+      "openFiles": [
+        "main.js"
+      ]
+    },
+    {
+      "id": "typescript",
+      "displayName": "TypeScript",
+      "section": "project",
+      "fields": [],
+      "requirements": [
+        {
+          "languageID": "typescript"
+        },
+        {
+          "buildSystemID": "npm"
+        }
+      ],
+      "steps": [
+        {
+          "kind": "files",
+          "source": "templates/typescript"
+        }
+      ],
+      "openFiles": [
+        "main.ts"
+      ]
+    }
+  ],
+  "debugAdapters": [
+    {
+      "id": "jsdebug",
+      "displayName": "JavaScript DAP",
+      "requests": [
+        "launch"
+      ],
+      "selectors": [
+        {
+          "targetKinds": [
+            "file"
+          ],
+          "languageIDs": [
+            "javascript",
+            "typescript"
+          ]
+        }
+      ],
+      "configurationTypes": [
+        "pwa-node"
+      ],
+      "configurations": {
+        "launch": {
+          "targetBindings": {
+            "program": "target.path",
+            "cwd": "target.workingDirectory",
+            "args": "target.arguments",
+            "env": "target.environment"
+          }
+        }
+      },
+      "launch": {
+        "executableSetting": "debuggerPath",
+        "process": {
+          "launch": {
+            "kind": "systemCommand",
+            "commands": [
+              "js-debug-stdio"
+            ]
+          }
+        },
+        "transport": "stdio"
+      }
+    }
+  ]
+}
