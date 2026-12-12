@@ -24,9 +24,9 @@ for os in darwin linux windows; do
   sed "s|"bin/backend"|"bin/backend$suffix"|" plugin.json > "$root/plugin.json"
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath -o "$root/bin/backend$suffix" .
   pkg=${tag/windows/win32}
-  sha=$(awk -v k="$pkg" '$1==k {print $2}' typescript-7.0.2.sha512)
+  sha=$(awk -v k="$pkg" '$1==k {print $2}' typescript-7.1.1-rc.sha512)
   tgz="$scratch/server.tgz"
-  curl --retry 2 --max-time 90 -fsS "https://registry.npmjs.org/@typescript/typescript-$pkg/-/typescript-$pkg-7.0.2.tgz" -o "$tgz"
+  curl --retry 2 --max-time 90 -fsS "https://registry.npmjs.org/@typescript/typescript-$pkg/-/typescript-$pkg-7.1.1-rc.tgz" -o "$tgz"
   [[ -n $sha && $(openssl dgst -sha512 -binary "$tgz" | openssl base64 -A) == "$sha" ]] || { echo "Integrity failure: $tag" >&2; exit 1; }
   tar -xzf "$tgz" -C "$stage" package/lib package/LICENSE package/NOTICE.txt
   mv "$stage/package/lib" "$root/server"
