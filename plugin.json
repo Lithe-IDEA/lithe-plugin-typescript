@@ -2,7 +2,7 @@
   "schemaVersion": 0,
   "id": "io.github.lithe-idea.typescript-support",
   "displayName": "TypeScript & JavaScript",
-  "version": "0.1.0",
+  "version": "0.0.1",
   "pluginAPIVersion": 0,
   "requires": {
     "languages": 0,
@@ -18,7 +18,7 @@
   "vendor": {
     "id": "io.github.lithe-idea",
     "displayName": "Lithe",
-    "signatureRequirement": "publisherPackage"
+    "signatureRequirement": "none"
   },
   "permissions": [
     "languageServer.launch",

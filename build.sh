@@ -32,7 +32,7 @@ for os in darwin linux windows; do
   mv "$stage/package/lib" "$root/server"
   mv "$stage/package/LICENSE" "$stage/package/NOTICE.txt" "$root/server/"
   chmod +x "$root/server/tsc$suffix"
-  out="typescript-support-0.1.0-$tag.zip"
+  out="typescript-support-0.0.1-$tag.zip"
   (cd "$stage" && COPYFILE_DISABLE=1 zip -q -X -r "$out" "$id" && unzip -tq "$out")
   mv "$stage/$out" dist/
  done

@@ -1,6 +1,6 @@
-# TypeScript & JavaScript Support — 0.1.0 development build
+# TypeScript & JavaScript Support — 0.0.1 preview
 
-本地开发包，未签名、未发布。固定 npm @typescript/typescript-<platform> 7.1.1-rc，构建时按 typescript-7.1.1-rc.sha512 校验，随包带 tsc、标准库和 LICENSE、NOTICE。无需 Node 运行语言服务器。 不会在运行时下载资源。
+预发布包，未签名。固定 npm @typescript/typescript-<platform> 7.1.1-rc，构建时按 typescript-7.1.1-rc.sha512 校验，随包带 tsc、标准库和 LICENSE、NOTICE。无需 Node 运行语言服务器。 不会在运行时下载资源。
 
 ## Build
 
