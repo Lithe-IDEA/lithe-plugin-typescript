@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Fetch pinned Go SDK
+        run: |
+          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
+      - name: Run tests and vet natively
+        run: |
+          export GOWORK="$RUNNER_TEMP/go.work"
+          go work init "$GITHUB_WORKSPACE/backend" "$LITHE_CORE/shared/plugins/sdk/go"
+          go test -race -count=1 -timeout 120s ./backend/...
+          go vet ./backend/...
+
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [darwin, linux, windows]
+        goarch: [arm64, amd64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Fetch pinned Go SDK
+        run: |
+          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
+      - name: Build and verify one target archive
+        shell: bash
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: |
+          bash build.sh
+          cpu="$GOARCH"
+          if [[ "$cpu" == amd64 ]]; then cpu=x64; fi
+          version=$(jq -er '.version' plugin.json)
+          id=$(jq -er '.id' plugin.json)
+          archives=(dist/*.zip)
+          expected="dist/$id-$version-$GOOS-$cpu.zip"
+          if [[ ${#archives[@]} -ne 1 || "${archives[0]}" != "$expected" ]]; then
+            echo "Expected exactly one archive: $expected" >&2
+            exit 1
+          fi
+          unzip -tq "$expected"

@@ -1,0 +1,189 @@
+name: Release
+
+# Push v<version>, or run `gh workflow run release.yml --ref v<version>`
+# for an existing tag. Neither path creates or moves tags.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        goos: [darwin, linux, windows]
+        goarch: [arm64, amd64]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27.4'
+          cache: false
+      - name: Fetch pinned Go SDK
+        run: |
+          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
+      - name: Build target archive
+        env:
+          GOOS: ${{ matrix.goos }}
+          GOARCH: ${{ matrix.goarch }}
+        run: bash build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: typescript-${{ matrix.goos }}-${{ matrix.goarch }}
+          path: dist/io.github.lithe-idea.typescript-support-*-*.zip
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: typescript-plugin-publish
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify release tag and notes
+        run: |
+          version=$(jq -er '.version' plugin.json)
+          if [[ "$GITHUB_REF_TYPE" != tag || "$GITHUB_REF_NAME" != "v$version" || ! "$version" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]]; then
+            echo "Select the existing v$version tag matching plugin.json." >&2
+            exit 1
+          fi
+          test -s "docs/releases/$GITHUB_REF_NAME.md" || { echo "Missing release notes for $GITHUB_REF_NAME" >&2; exit 1; }
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: typescript-*
+          path: release-artifacts
+      - name: Fetch the pinned manifest schema and validator
+        run: |
+          git clone --filter=blob:none --no-checkout https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" show 7b9c5fdd20532ef0d4f6398679537efc89e58058:shared/plugins/contract/v1/plugin-manifest.schema.json > "$RUNNER_TEMP/plugin-manifest.schema.json"
+          python3 -m venv "$RUNNER_TEMP/manifest-venv"
+          "$RUNNER_TEMP/manifest-venv/bin/pip" install 'jsonschema==4.23.0'
+      - name: Verify all six ZIPs and compute SHA-256
+        run: |
+          "$RUNNER_TEMP/manifest-venv/bin/python" - <<'PY'
+          import copy, hashlib, json, os, stat, zipfile
+          from pathlib import Path
+          from jsonschema import Draft202012Validator
+
+          manifest = json.loads(Path('plugin.json').read_text())
+          version = manifest['version']
+          root = manifest['id']
+          temp = Path(os.environ['RUNNER_TEMP'])
+          schema = json.loads((temp / 'plugin-manifest.schema.json').read_text())
+          validator = Draft202012Validator(schema)
+          validator.validate(manifest)
+          if manifest['vendor']['signatureRequirement'] != 'none':
+              raise SystemExit('Community packages must not claim a publisher signature')
+
+          downloads = Path('release-artifacts')
+          expected = {
+              f'typescript-{platform}-{arch}': (
+                  f'{root}-{version}-{platform}-{cpu}.zip',
+                  'bin/backend.exe' if platform == 'windows' else 'bin/backend',
+              )
+              for platform in ('darwin', 'linux', 'windows')
+              for arch, cpu in (('amd64', 'x64'), ('arm64', 'arm64'))
+          }
+          if {p.name for p in downloads.iterdir()} != expected.keys():
+              raise SystemExit('Expected one artifact for each of the six release targets')
+
+          attachments = sorted(str(path) for directory in ("grammars", "l10n", "templates")
+                               for path in Path(directory).rglob("*") if path.is_file())
+          checksums = []
+          for artifact, (filename, entry) in sorted(expected.items()):
+              folder = downloads / artifact
+              if {p.name for p in folder.iterdir()} != {filename}:
+                  raise SystemExit(f'{artifact}: expected only {filename}')
+              archive = folder / filename
+              expected_manifest = copy.deepcopy(manifest)
+              expected_manifest['backend']['launch']['path'] = entry
+              for system in expected_manifest['buildSystems']:
+                  launch = system.get('provider', {}).get('launch', {})
+                  if launch.get('kind') == 'packaged' and launch.get('path') == 'bin/backend':
+                      launch['path'] = entry
+
+              with zipfile.ZipFile(archive) as package:
+                  names = package.namelist()
+                  if len(names) != len(set(names)) or any(
+                      not name.startswith(root + '/') or '\\' in name or '..' in name.split('/')
+                      for name in names
+                  ):
+                      raise SystemExit(f'{filename}: unexpected or duplicate ZIP paths')
+                  if any(stat.S_ISLNK(info.external_attr >> 16) for info in package.infolist()):
+                      raise SystemExit(f'{filename}: symlinks are not allowed')
+                  bad_file = package.testzip()
+                  if bad_file is not None:
+                      raise SystemExit(f'{filename}: ZIP integrity check failed for {bad_file}')
+                  packaged = json.loads(package.read(f'{root}/plugin.json'))
+                  validator.validate(packaged)
+                  if packaged != expected_manifest:
+                      raise SystemExit(f'{filename}: manifest does not match source for this platform')
+                  binary = package.getinfo(f'{root}/{entry}')
+                  if binary.file_size == 0 or (entry == 'bin/backend' and not binary.external_attr & (0o111 << 16)):
+                      raise SystemExit(f'{filename}: missing executable backend')
+                  server = 'server/tsc.exe' if entry.endswith('.exe') else 'server/tsc'
+                  native = package.getinfo(f'{root}/{server}')
+                  if native.file_size == 0 or (not entry.endswith('.exe') and not native.external_attr & (0o111 << 16)):
+                      raise SystemExit(f'{filename}: missing executable TypeScript server')
+                  for resource in ('LICENSE', 'NOTICE.txt', 'lib.d.ts'):
+                      if not package.getinfo(f'{root}/server/{resource}').file_size:
+                          raise SystemExit(f'{filename}: empty TypeScript resource {resource}')
+                  for path in attachments:
+                      if package.read(f'{root}/{path}') != Path(path).read_bytes():
+                          raise SystemExit(f'{filename}: {path} differs from source')
+                  if any(f'{root}/{path}' in names for path in {'bin/backend', 'bin/backend.exe'} - {entry}):
+                      raise SystemExit(f'{filename}: contains an entry for the wrong platform')
+              with archive.open('rb') as source:
+                  digest = hashlib.file_digest(source, 'sha256').hexdigest()
+              checksums.append(f'{digest}  {filename}\n')
+          (temp / 'checksums.txt').write_text(''.join(checksums))
+          PY
+      - name: Publish a new GitHub prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          # Check both lightweight and annotated tags without creating or moving either.
+          refs=$(git ls-remote --exit-code origin "refs/tags/$tag" "refs/tags/$tag^{}")
+          target=$(awk -v ref="refs/tags/$tag" '$2 == ref { direct = $1 } $2 == ref "^{}" { peeled = $1 } END { print peeled ? peeled : direct }' <<< "$refs")
+          if [[ "$target" != "$(git rev-parse HEAD)" ]]; then
+            echo "Remote $tag does not point to the packaged commit." >&2
+            exit 1
+          fi
+          {
+            cat "docs/releases/$tag.md"
+            printf '\nSHA-256\n\n```text\n'
+            cat "$RUNNER_TEMP/checksums.txt"
+            printf '```\n'
+          } > "$RUNNER_TEMP/release-notes.md"
+          # The release list includes drafts with this job's write token. An API
+          # error is fatal; never interpret one as proof that the version is free.
+          releases=$(gh api --paginate --slurp "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          jq -er --arg tag "$tag" '
+            def version: ltrimstr("v") | split(".") | map(tonumber);
+            ($tag | version) as $candidate
+            | if $candidate <= [0, 0, 1] or any(.[][];
+                .tag_name == $tag or ( .draft == false and
+                  (.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$") and (version >= $candidate)) ))
+              then error("Refusing to reuse a release (including drafts) or publish an older version: " + $tag)
+              else "Version available: " + $tag end
+          ' <<< "$releases"
+          gh release create "$tag" release-artifacts/typescript-*/*.zip --verify-tag --prerelease \
+            --title "TypeScript & JavaScript Support $tag" --notes-file "$RUNNER_TEMP/release-notes.md"
