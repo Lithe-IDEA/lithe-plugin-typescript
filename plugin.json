@@ -2,7 +2,7 @@
   "schemaVersion": 0,
   "id": "io.github.lithe-idea.typescript-support",
   "displayName": "TypeScript & JavaScript",
-  "version": "0.0.2",
+  "version": "0.1.0",
   "pluginAPIVersion": 0,
   "requires": {
     "languages": 0,
@@ -13,7 +13,8 @@
     "buildProviders": 0,
     "runConfigurationTypes": 0,
     "projectGenerators": 0,
-    "debugAdapters": 0
+    "debugAdapters": 0,
+    "commandInstallers": 1
   },
   "vendor": {
     "id": "io.github.lithe-idea",
@@ -25,7 +26,8 @@
     "backend.launch",
     "process.build",
     "project.generate",
-    "debug.launch"
+    "debug.launch",
+    "commands.install"
   ],
   "activationEvents": [
     "onLanguage:typescript",
@@ -329,14 +331,6 @@
       "page": {
         "languageID": "typescript"
       }
-    },
-    {
-      "id": "debuggerPath",
-      "type": "file",
-      "scope": "global",
-      "effect": "nextRun",
-      "default": "",
-      "title": "JavaScript stdio DAP executable"
     }
   ],
   "buildSystems": [
@@ -524,20 +518,106 @@
             "cwd": "target.workingDirectory",
             "args": "target.arguments",
             "env": "target.environment"
+          },
+          "arguments": {
+            "type": "pwa-node",
+            "request": "launch",
+            "console": "internalConsole",
+            "trace": false
           }
         }
       },
       "launch": {
-        "executableSetting": "debuggerPath",
         "process": {
           "launch": {
             "kind": "systemCommand",
             "commands": [
-              "js-debug-stdio"
+              "node"
             ]
-          }
+          },
+          "arguments": [
+            "--max-old-space-size=512",
+            "${pluginDir}/js-debug/src/dapDebugServer.js",
+            "0",
+            "127.0.0.1"
+          ]
         },
-        "transport": "stdio"
+        "transport": "tcpAnnounced",
+        "endpoint": {
+          "stream": "stdout",
+          "prefix": "Debug server listening at ",
+          "value": "hostPort"
+        }
+      }
+    }
+  ],
+  "commandInstallers": [
+    {
+      "id": "node",
+      "commands": [
+        "node",
+        "npm"
+      ],
+      "buildProvider": true,
+      "download": {
+        "version": "24.24.0",
+        "artifacts": [
+          {
+            "os": "macos",
+            "arch": "arm64",
+            "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-arm64.tar.gz",
+            "sha256": "a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14",
+            "archive": "tar.gz",
+            "stripPrefix": "node-v24.24.0-darwin-arm64"
+          },
+          {
+            "os": "macos",
+            "arch": "x86_64",
+            "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-darwin-x64.tar.gz",
+            "sha256": "584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272",
+            "archive": "tar.gz",
+            "stripPrefix": "node-v24.24.0-darwin-x64"
+          },
+          {
+            "os": "linux",
+            "arch": "arm64",
+            "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-arm64.tar.gz",
+            "sha256": "b6f6681e3560e4d61ffbcd6686e25640624276f4b6b28015647bbeee0fb9a5a8",
+            "archive": "tar.gz",
+            "stripPrefix": "node-v24.24.0-linux-arm64"
+          },
+          {
+            "os": "linux",
+            "arch": "x86_64",
+            "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-linux-x64.tar.gz",
+            "sha256": "dde10a3a9dc4b3a942ecd0aef322dd9ed3ad869eebe7988cfba8101efd6ea937",
+            "archive": "tar.gz",
+            "stripPrefix": "node-v24.24.0-linux-x64"
+          },
+          {
+            "os": "windows",
+            "arch": "arm64",
+            "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-arm64.zip",
+            "sha256": "e182bd1026a6811c5ef22d8380dcc0bbb78006f752ee911f830f9b418e0da22f",
+            "archive": "zip",
+            "stripPrefix": "node-v24.24.0-win-arm64"
+          },
+          {
+            "os": "windows",
+            "arch": "x86_64",
+            "url": "https://nodejs.org/dist/v24.24.0/node-v24.24.0-win-x64.zip",
+            "sha256": "97cde0e6f2bfc44422cdb37ea507ca06f257b8bd70852ee532d44684e46561fc",
+            "archive": "zip",
+            "stripPrefix": "node-v24.24.0-win-x64"
+          }
+        ]
+      },
+      "mayUseNetwork": true,
+      "timeoutSeconds": 900,
+      "targets": {
+        "managed": {
+          "commandDirectory": "bin"
+        }
       }
     }
   ]

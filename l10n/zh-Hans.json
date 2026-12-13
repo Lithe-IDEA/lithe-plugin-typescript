@@ -3,9 +3,6 @@
     "singleThreaded": {
       "title": "语言服务单线程运行（重启语言服务生效）",
       "description": "降低大型项目的 CPU 占用，类型检查和补全会变慢。"
-    },
-    "debuggerPath": {
-      "title": "JavaScript 标准输入输出 DAP 可执行文件"
     }
   },
   "runConfigurationTypes": {

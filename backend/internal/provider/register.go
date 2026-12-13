@@ -29,5 +29,10 @@ func Register(b *lithe.Backend) error {
 		workspace = root
 		return nil
 	})
+	for _, method := range []string{"lithe/build/model", "lithe/build/dependencies", "lithe/build/discoverTests"} {
+		if err := b.SuppressSuccessDiagnostics(method); err != nil {
+			return err
+		}
+	}
 	return b.Build(p)
 }

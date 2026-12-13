@@ -14,13 +14,19 @@ Plugin ID: `io.github.lithe-idea.typescript-support`. Minimum desktop API: 0.
 
 ## TypeScript and JavaScript
 
-The package includes TypeScript Native 7.1.1 RC and the TypeScript standard library. JS, JSX, TS and TSX have basic grammar support. No formatter or debug adapter is bundled.
+The package includes TypeScript Native 7.1.1 RC and the TypeScript standard library. JS, JSX, TS and TSX have basic grammar support. The package bundles Microsoft js-debug 1.151.0. No formatter is included.
 
-The build window turns package.json scripts into tasks. dev, start, serve and preview names, including colon variants, also create automatic run entries. The manual run form is npm-only. Automatic discovery prefers packageManager, then workspace lockfiles, then npm. Conflicting locks require an explicit packageManager declaration. Dependencies are not installed for you; install npm, pnpm, Yarn or Bun in advance.
+The build window turns package.json scripts into tasks. dev, start, serve and preview names, including colon variants, also create automatic run entries. The manual run form is npm-only. Automatic discovery prefers packageManager, then workspace lockfiles, then npm. Conflicting locks require an explicit packageManager declaration. Install project dependencies yourself. Projects using pnpm, Yarn or Bun need that manager installed separately.
 
 The dependency view lists declared direct dependency ranges. test and test:* scripts appear in the test view. With local Jest 30.5.x or Vitest 5.x and a plain jest, vitest or vitest run script, individual tests can be run. Custom wrappers retain script-level execution.
 
-New Project offers offline JavaScript and TypeScript CLI starters. The TypeScript starter needs Node 22.18 or later. The single-thread option limits language-service parallelism and takes effect after restart. JavaScript debugging requires a compatible stdio DAP executable selected in host-wide settings. It is not bundled; real breakpoint testing is pending.
+New Project offers offline JavaScript and TypeScript CLI starters. The TypeScript starter needs Node 22.18 or later. The single-thread option limits language-service parallelism and takes effect after restart. For JS and directly executable TS files, the host connects to the debugger over loopback. Child sessions must connect to the same adapter process.
+
+### Installing tools in the 0.1.0 development build
+
+If node or npm is missing, confirm the Node.js 24.24.0 installation in plugin management. The host checks the official archive against its SHA-256 and installs it in managed storage for this plugin. System commands take precedence. Downloads cover x64 and arm64 on macOS, Linux and Windows. This build requires desktop support for `commandInstallers[].buildProvider` and shared child debug endpoints. Older Core revisions may reject the manifest.
+
+`build.sh` verifies the pinned SHA-256 of the Microsoft GitHub release and packages js-debug with its license. The checkout-local `.cache/js-debug-dap-v1.151.0.tar.gz` may be copied between worktrees and is rechecked before reuse. Debugging requires no separate adapter download.
 
 **Known issue:** Of 50 rapid initialize, completion and shutdown tests with TypeScript Native 7.1.1 RC, 48 exited normally and two ended with a nonzero context canceled error. A 7.0.2 control run had 14 watcher nil-map panics. The RC removed that panic in this run, but the shutdown race remains.
 
@@ -34,7 +40,7 @@ Operation results use the official Go SDK litheLogging v0. Run, build and test s
 
 ## Build, test and reproduce
 
-Go 1.27.4 · Git · Bash · zip/unzip · curl · OpenSSL · tar
+Go 1.27.4 · Git · Bash · zip/unzip · curl · OpenSSL · tar · jq · od · tr
 
 Run from the repository root. Check out the pinned Core to a sibling directory:
 
