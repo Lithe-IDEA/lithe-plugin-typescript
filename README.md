@@ -1,12 +1,12 @@
 # TypeScript & JavaScript Support for Lithe
 
-简体中文 · [English](README.en.md) · [插件版本](https://github.com/Lithe-IDEA/lithe-plugin-typescript/releases) · [功能矩阵](docs/feature-matrix.md) · [0.0.2 发行说明](docs/releases/v0.0.2.md)
+简体中文 · [English](README.en.md) · [插件版本](https://github.com/Lithe-IDEA/lithe-plugin-typescript/releases) · [功能矩阵](docs/feature-matrix.md) · [0.1.0 发行说明](docs/releases/v0.1.0.md)
 
 在 Lithe Desktop 中编辑 JS、JSX、TS 和 TSX。从 package.json 发现运行脚本及测试，检查声明依赖并启动开发任务。TypeScript Native 7.1.1 RC 和语言服务器随插件提供。
 
 ## 安装与版本
 
-本仓库发布未签名的 0.0.2 预览版，适用于支持插件契约 v0 和清单所列能力的近期 Lithe Desktop。下载与系统和处理器架构对应的 ZIP，在 Lithe 插件设置选择“从磁盘安装”，并检查安装审查显示的插件标识、程序和权限。若安装过本地 0.1.0 开发构建，请先卸载。
+本仓库发布未签名的 0.1.0 预览版，适用于支持插件契约 v0 和清单所列能力的近期 Lithe Desktop。下载与系统和处理器架构对应的 ZIP，在 Lithe 插件设置选择“从磁盘安装”，并检查安装审查显示的插件标识、程序和权限。若安装过本地 0.1.0 开发构建，请先卸载。
 
 构建系统任务、测试及启动工程程序可能执行项目代码或访问网络。仅对可信项目授权。
 
