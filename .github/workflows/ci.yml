@@ -27,8 +27,9 @@ jobs:
           cache: false
       - name: Fetch pinned Go SDK
         run: |
-          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
-          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          git clone --filter=blob:none --no-checkout https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" sparse-checkout set --cone shared/plugins/sdk/go
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach "$(<core-revision)"
           echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
       - name: Run tests and vet natively
         run: |
@@ -55,8 +56,9 @@ jobs:
           cache: false
       - name: Fetch pinned Go SDK
         run: |
-          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
-          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          git clone --filter=blob:none --no-checkout https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" sparse-checkout set --cone shared/plugins/sdk/go
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach "$(<core-revision)"
           echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
       - name: Build and verify one target archive
         shell: bash

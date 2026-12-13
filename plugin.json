@@ -323,7 +323,8 @@
       "id": "singleThreaded",
       "type": "boolean",
       "scope": "project",
-      "title": "Use a single Go worker (restart server)",
+      "title": "Run the language server on one thread (restart server)",
+      "description": "Lowers CPU use on large projects. Type checking and completion become slower.",
       "default": false,
       "page": {
         "languageID": "typescript"

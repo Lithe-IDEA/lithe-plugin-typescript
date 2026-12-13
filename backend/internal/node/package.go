@@ -26,12 +26,12 @@ func loadPackage(workspace, instance string) (manifest, error) {
 	var pkg manifest
 	dir, e := workspacefs.InstanceDir(workspace, instance)
 	if e != nil {
-		return pkg, e
+		return pkg, errInvalidRoot()
 	}
 	root, e := os.OpenRoot(dir)
 	if e != nil {
-		return pkg, e
+		return pkg, errInvalidRoot()
 	}
 	defer root.Close()
-	return pkg, workspacefs.ReadDocument(root, "package.json", &pkg)
+	return pkg, projectError(workspacefs.ReadDocument(root, "package.json", &pkg))
 }

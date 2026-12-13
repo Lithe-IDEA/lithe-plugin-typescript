@@ -29,8 +29,9 @@ jobs:
           cache: false
       - name: Fetch pinned Go SDK
         run: |
-          git clone --filter=blob:none https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
-          git -C "$RUNNER_TEMP/lithe-core" checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+          git clone --filter=blob:none --no-checkout https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
+          git -C "$RUNNER_TEMP/lithe-core" sparse-checkout set --cone shared/plugins/sdk/go
+          git -C "$RUNNER_TEMP/lithe-core" checkout --detach "$(<core-revision)"
           echo "LITHE_CORE=$RUNNER_TEMP/lithe-core" >> "$GITHUB_ENV"
       - name: Build target archive
         env:
@@ -72,7 +73,7 @@ jobs:
       - name: Fetch the pinned manifest schema and validator
         run: |
           git clone --filter=blob:none --no-checkout https://github.com/Lithe-IDEA/Lithe-core-rust.git "$RUNNER_TEMP/lithe-core"
-          git -C "$RUNNER_TEMP/lithe-core" show 7b9c5fdd20532ef0d4f6398679537efc89e58058:shared/plugins/contract/v1/plugin-manifest.schema.json > "$RUNNER_TEMP/plugin-manifest.schema.json"
+          git -C "$RUNNER_TEMP/lithe-core" show "$(<core-revision)":shared/plugins/contract/v1/plugin-manifest.schema.json > "$RUNNER_TEMP/plugin-manifest.schema.json"
           python3 -m venv "$RUNNER_TEMP/manifest-venv"
           "$RUNNER_TEMP/manifest-venv/bin/pip" install 'jsonschema==4.23.0'
       - name: Verify all six ZIPs and compute SHA-256
