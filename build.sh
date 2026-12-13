@@ -2,7 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 core=${LITHE_CORE:-../Lithe-core-rust}
-pin=7b9c5fdd20532ef0d4f6398679537efc89e58058
+pin=$(<core-revision)
+# The bundled TypeScript native preview; typescript-<version>.sha512 pins each package.
+ts_version=7.1.1-rc
+ts_sums=typescript-$ts_version.sha512
 go_version=1.27.4
 version=$(sed -n 's/^go \([0-9.]*\)$/\1/p' backend/go.mod)
 plugin_version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' plugin.json)
@@ -14,7 +17,7 @@ command -v go >/dev/null
 command -v zip >/dev/null
 command -v unzip >/dev/null
 for tool in curl openssl tar; do command -v "$tool" >/dev/null; done
-mkdir -p dist
+mkdir -p dist .cache/typescript
 scratch=$(mktemp -d "$PWD/dist/build.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
 export GOWORK="$scratch/go.work"
@@ -41,12 +44,17 @@ for os in "${oses[@]}"; do
   cp -R grammars templates l10n icons "$root/"
   cp LICENSE THIRD-PARTY-NOTICES.md "$root/"
   sed "s|bin/backend|bin/backend$suffix|" plugin.json > "$root/plugin.json"
-  CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath -o "$root/bin/backend$suffix" ./backend/cmd/backend
+  CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath -ldflags "-X main.version=$plugin_version" -o "$root/bin/backend$suffix" ./backend/cmd/backend
   pkg=${tag/windows/win32}
-  sha=$(awk -v k="$pkg" '$1==k {print $2}' typescript-7.1.1-rc.sha512)
-  tgz="$scratch/server.tgz"
-  curl --retry 2 --max-time 90 -fsS "https://registry.npmjs.org/@typescript/typescript-$pkg/-/typescript-$pkg-7.1.1-rc.tgz" -o "$tgz"
-  [[ -n $sha && $(openssl dgst -sha512 -binary "$tgz" | openssl base64 -A) == "$sha" ]] || { echo "Integrity failure: $tag" >&2; exit 1; }
+  sha=$(awk -v k="$pkg" '$1==k {print $2}' "$ts_sums")
+  [[ -n $sha ]] || { echo "Missing checksum: $tag" >&2; exit 1; }
+  # Reuse a download only while it still matches the pinned checksum.
+  tgz=".cache/typescript/typescript-$pkg-$ts_version.tgz"
+  if [[ ! -f $tgz || $(openssl dgst -sha512 -binary "$tgz" | openssl base64 -A) != "$sha" ]]; then
+    curl --retry 2 --max-time 90 -fsS "https://registry.npmjs.org/@typescript/typescript-$pkg/-/typescript-$pkg-$ts_version.tgz" -o "$scratch/server.tgz"
+    [[ $(openssl dgst -sha512 -binary "$scratch/server.tgz" | openssl base64 -A) == "$sha" ]] || { echo "Integrity failure: $tag" >&2; exit 1; }
+    mv "$scratch/server.tgz" "$tgz"
+  fi
   tar -xzf "$tgz" -C "$stage" package/lib package/LICENSE package/NOTICE.txt
   mv "$stage/package/lib" "$root/server"
   mv "$stage/package/LICENSE" "$stage/package/NOTICE.txt" "$root/server/"

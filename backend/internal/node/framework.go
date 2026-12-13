@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
+	"github.com/Lithe-IDEA/lithe-plugin-typescript/internal/msg"
 	"github.com/Lithe-IDEA/lithe-plugin-typescript/internal/process"
 	workspacefs "github.com/Lithe-IDEA/lithe-plugin-typescript/internal/workspace"
 )
@@ -65,7 +66,7 @@ func (r runner) list(ctx context.Context, dir string, env map[string]string) (ou
 	if e != nil {
 		return nil, e
 	}
-	invalid := lithe.NewPluginError("test.discoveryFailed", "Test discovery failed / 测试发现失败")
+	invalid := msg.Error("test.discoveryFailed", "The test runner could not list the tests. Run the test script once to see its output.", "测试框架未能列出测试，请先运行一次测试脚本查看输出。")
 	if result.ExitCode != 0 {
 		return nil, invalid
 	}
@@ -108,9 +109,9 @@ func (r runner) list(ctx context.Context, dir string, env map[string]string) (ou
 	return out, nil
 }
 
-func (r runner) run(ctx context.Context, dir string, env map[string]string, suite, name string) (lithe.BuildResult, error) {
+func (r runner) run(ctx context.Context, stream func(string), dir string, env map[string]string, suite, name string) (lithe.BuildResult, error) {
 	if !fs.ValidPath(suite) || !filepath.IsLocal(suite) || strings.Contains(suite, "\\") || suite == "." {
-		return lithe.BuildResult{}, fs.ErrInvalid
+		return lithe.BuildResult{}, errUnknownTest()
 	}
 	file := filepath.Join(dir, suite)
 	args := []string{r.file, "run", file}
@@ -120,5 +121,5 @@ func (r runner) run(ctx context.Context, dir string, env map[string]string, suit
 	if name != "" {
 		args = append(args, "--testNamePattern", "^"+regexp.QuoteMeta(name)+"$")
 	}
-	return process.Run(ctx, dir, env, "node", args...)
+	return process.Stream(ctx, stream, dir, env, "node", args...)
 }

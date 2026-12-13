@@ -1,7 +1,6 @@
 package node
 
 import (
-	"io/fs"
 	"path/filepath"
 	"strings"
 
@@ -16,7 +15,7 @@ func scriptPlan(workspace, instance, key string, user []string) (lithe.BuildRunP
 		return plan, e
 	}
 	if _, ok := p.Scripts[key]; !ok || key == "" || strings.HasPrefix(key, "-") || strings.ContainsAny(key, "\r\n\x00") {
-		return plan, fs.ErrInvalid
+		return plan, errUnknownScript()
 	}
 	pm, e := manager(workspace, instance)
 	if e != nil {
@@ -35,5 +34,5 @@ func executeScript(ws string, r lithe.BuildOperation, key string, c *lithe.Build
 		return lithe.BuildResult{}, e
 	}
 	dir := filepath.Join(ws, r.Root)
-	return process.Run(c.Cancellation().Context(), dir, r.Environment, plan.Executable.Value, plan.Arguments...)
+	return process.Stream(c.Cancellation().Context(), process.Reporter(c), dir, r.Environment, plan.Executable.Value, plan.Arguments...)
 }

@@ -49,7 +49,7 @@ func TestFrameworks(t *testing.T) {
 				if tc.Suite != "chosen.test.js" {
 					t.Fatal(tc)
 				}
-				res, e := r.run(ctx, dir, nil, tc.Suite, tc.Case)
+				res, e := r.run(ctx, nil, dir, nil, tc.Suite, tc.Case)
 				if e != nil {
 					t.Fatal(e)
 				}

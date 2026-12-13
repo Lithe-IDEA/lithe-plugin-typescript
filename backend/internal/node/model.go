@@ -11,19 +11,20 @@ import (
 	workspacefs "github.com/Lithe-IDEA/lithe-plugin-typescript/internal/workspace"
 )
 
+// Model lists package.json scripts; failures are coded plugin errors.
 func Model(workspace, instance string) (lithe.BuildModel, error) {
 	var m lithe.BuildModel
 	if !filepath.IsAbs(workspace) || !fs.ValidPath(instance) || strings.Contains(instance, "\\") {
-		return m, fs.ErrInvalid
+		return m, errInvalidRoot()
 	}
 	ws, err := os.OpenRoot(workspace)
 	if err != nil {
-		return m, err
+		return m, errInvalidRoot()
 	}
 	defer ws.Close()
 	root, err := ws.OpenRoot(filepath.FromSlash(instance))
 	if err != nil {
-		return m, err
+		return m, errInvalidRoot()
 	}
 	defer root.Close()
 	name := filepath.Base(filepath.Join(workspace, instance))
@@ -33,7 +34,7 @@ func Model(workspace, instance string) (lithe.BuildModel, error) {
 		Scripts map[string]string
 	}
 	if err = workspacefs.ReadDocument(root, "package.json", &pkg); err != nil {
-		return m, err
+		return m, projectError(err)
 	}
 	if pkg.Name != "" {
 		name = pkg.Name

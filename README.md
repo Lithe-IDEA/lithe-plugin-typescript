@@ -40,7 +40,7 @@ Go 1.27.4 · Git · Bash · zip/unzip · curl · OpenSSL · tar
 
 ```bash
 git clone https://github.com/Lithe-IDEA/Lithe-core-rust.git ../Lithe-core-rust
-git -C ../Lithe-core-rust checkout --detach 7b9c5fdd20532ef0d4f6398679537efc89e58058
+git -C ../Lithe-core-rust checkout --detach "$(cat core-revision)"
 export LITHE_CORE="$(cd ../Lithe-core-rust && pwd)"
 go test -race -count=1 -timeout 120s ./backend/...
 go vet ./backend/...

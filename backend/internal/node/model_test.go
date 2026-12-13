@@ -2,11 +2,15 @@ package node
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
+
+	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
 )
 
 func TestProject(t *testing.T) {
@@ -29,8 +33,12 @@ func TestProject(t *testing.T) {
 		t.Fatal(m, err)
 	}
 	write("package.json", "{")
-	if _, e := Model(root, "app"); e == nil {
-		t.Fatal("accepted malformed input")
+	var coded *lithe.PluginError
+	if _, e := Model(root, "app"); !errors.As(e, &coded) || coded.Code() != "package.unreadable" || strings.Contains(coded.Message(), root) {
+		t.Fatal("malformed input", e)
+	}
+	if _, e := Model(root, "missing"); !errors.As(e, &coded) || coded.Code() != "project.invalidRoot" {
+		t.Fatal("missing root", e)
 	}
 }
 

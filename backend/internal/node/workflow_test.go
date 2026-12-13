@@ -32,7 +32,12 @@ func TestScriptFeatures(t *testing.T) {
 	f := Provider(&ws)
 	r := lithe.BuildRequest{Root: "app"}
 	deps, e := f.Dependencies(r, nil)
-	if e != nil || len(deps.Dependencies) != 2 || deps.Dependencies[0].Name != "react" {
+	if e != nil || len(deps.Dependencies) != 2 || deps.Dependencies[0].Name != "react" || deps.Dependencies[0].Version != "^19" {
+		t.Fatal(deps, e)
+	}
+	write("node_modules/react/package.json", `{"version":"19.2.1"}`)
+	deps, e = f.Dependencies(r, nil)
+	if react := deps.Dependencies[0]; e != nil || react.Version != "19.2.1" || react.Properties["declared"] != "^19" || deps.Dependencies[1].Version != "*" {
 		t.Fatal(deps, e)
 	}
 	tests, e := f.DiscoverTests(r, nil)

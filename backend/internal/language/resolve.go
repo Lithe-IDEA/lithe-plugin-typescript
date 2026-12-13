@@ -5,6 +5,7 @@ import (
 	"runtime"
 
 	"github.com/Lithe-IDEA/Lithe-core-rust/shared/plugins/sdk/go/lithe"
+	"github.com/Lithe-IDEA/lithe-plugin-typescript/internal/msg"
 )
 
 // The host owns process lifetime and workspace trust. Never run a project binary here.
@@ -14,12 +15,12 @@ func Resolve(raw json.RawMessage, _ *lithe.Context) (any, error) {
 		Settings struct{ SingleThreaded bool }
 	}
 	if json.Unmarshal(raw, &req) != nil {
-		return nil, lithe.NewPluginError("launch.invalidRequest", "Invalid launch request / 启动参数无效")
+		return nil, msg.Error("launch.invalidRequest", "The language server launch request is invalid.", "语言服务启动参数无效。")
 	}
 	switch req.ServerID {
 	case "typescript", "typescriptreact", "javascript", "javascriptreact":
 	default:
-		return nil, lithe.NewPluginError("launch.unknownLanguage", "Unknown language / 未知语言")
+		return nil, msg.Error("launch.unknownLanguage", "This language is not provided by TypeScript support.", "TypeScript 支持不提供这种语言。")
 	}
 	path := "server/tsc"
 	if runtime.GOOS == "windows" {
