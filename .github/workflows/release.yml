@@ -115,6 +115,8 @@ jobs:
               archive = folder / filename
               expected_manifest = copy.deepcopy(manifest)
               expected_manifest['backend']['launch']['path'] = entry
+              if entry.endswith('.exe'):
+                  del expected_manifest['commandInstallers'][0]['targets']['managed']['commandDirectory']
               for system in expected_manifest['buildSystems']:
                   launch = system.get('provider', {}).get('launch', {})
                   if launch.get('kind') == 'packaged' and launch.get('path') == 'bin/backend':

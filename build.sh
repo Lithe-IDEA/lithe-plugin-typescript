@@ -16,7 +16,7 @@ plugin_version=$(sed -n 's/^  "version": "\([^"]*\)".*/\1/p' plugin.json)
 command -v go >/dev/null
 command -v zip >/dev/null
 command -v unzip >/dev/null
-for tool in curl openssl tar; do command -v "$tool" >/dev/null; done
+for tool in curl openssl tar jq od tr; do command -v "$tool" >/dev/null; done
 mkdir -p dist .cache/typescript
 scratch=$(mktemp -d "$PWD/dist/build.XXXXXXXX")
 trap 'rm -rf "$scratch"' EXIT
@@ -27,6 +27,20 @@ if [[ -z ${GOOS:-} && -z ${GOARCH:-} ]]; then
   (cd backend && go test -race -count=1 -timeout 120s ./...)
   (cd backend && go vet ./...)
 fi
+# Verify even a cached release before unpacking any code or notices.
+js_version=1.151.0
+js_sha=e106f4b93e28240a6d02587709c9b243b866f0fa4a2db3fc44d6e7f69bef27d4
+js_name=js-debug-dap-v$js_version.tar.gz
+js_archive=.cache/$js_name
+verify_debugger() {
+  [[ $(openssl dgst -sha256 -binary "$1" | od -An -tx1 | tr -d ' \n') == "$js_sha" ]]
+}
+if [[ ! -f $js_archive ]] || ! verify_debugger "$js_archive"; then
+  curl --retry 2 --max-time 90 -fsSL "https://github.com/microsoft/vscode-js-debug/releases/download/v$js_version/$js_name" -o "$scratch/$js_name"
+  verify_debugger "$scratch/$js_name" || { echo 'js-debug integrity failure' >&2; exit 1; }
+  mv "$scratch/$js_name" "$js_archive"
+fi
+tar -xzf "$js_archive" -C "$scratch" js-debug
 id=io.github.lithe-idea.typescript-support
 oses=(darwin linux windows)
 cpus=(arm64 x64)
@@ -43,7 +57,13 @@ for os in "${oses[@]}"; do
   mkdir -p "$root/bin"
   cp -R grammars templates l10n icons "$root/"
   cp LICENSE THIRD-PARTY-NOTICES.md "$root/"
-  sed "s|bin/backend|bin/backend$suffix|" plugin.json > "$root/plugin.json"
+  cp -R "$scratch/js-debug" "$root/"
+  # Windows ships node.exe and npm.cmd directly under the stripped root.
+  jq --arg suffix "$suffix" '
+    .backend.launch.path += $suffix |
+    .buildSystems[].provider.launch.path += $suffix |
+    if $suffix == ".exe" then del(.commandInstallers[].targets.managed.commandDirectory) else . end
+  ' plugin.json > "$root/plugin.json"
   CGO_ENABLED=0 GOOS=$os GOARCH=$arch go build -buildvcs=false -trimpath -ldflags "-X main.version=$plugin_version" -o "$root/bin/backend$suffix" ./backend/cmd/backend
   pkg=${tag/windows/win32}
   sha=$(awk -v k="$pkg" '$1==k {print $2}' "$ts_sums")
@@ -64,6 +84,10 @@ for os in "${oses[@]}"; do
   unzip -Z1 "$stage/$out" > "$scratch/archive-files"
   grep -q "^$id/bin/backend$suffix$" "$scratch/archive-files"
   grep -Fxq "$id/server/tsc$suffix" "$scratch/archive-files"
+  for resource in LICENSE src/dapDebugServer.js src/bootloader.js src/watchdog.js; do
+    grep -Fxq "$id/js-debug/$resource" "$scratch/archive-files"
+    test -s "$root/js-debug/$resource"
+  done
   mv "$stage/$out" dist/
  done
 done

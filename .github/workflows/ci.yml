@@ -78,3 +78,18 @@ jobs:
             exit 1
           fi
           unzip -tq "$expected"
+          node_version=$(jq -er '.commandInstallers[0].download.version' plugin.json)
+          platform=$GOOS
+          extension=tar.gz
+          if [[ $platform == windows ]]; then platform=win; extension=zip; fi
+          name="node-v$node_version-$platform-$cpu.$extension"
+          curl -fsSL --retry 2 --max-time 120 "https://nodejs.org/dist/v$node_version/$name" -o "$RUNNER_TEMP/$name"
+          python3 -B backend/tests/installer.py "$expected" "$RUNNER_TEMP"
+          if [[ $GOOS == linux && $cpu == x64 ]]; then
+            python3 -m venv "$RUNNER_TEMP/test-env"
+            "$RUNNER_TEMP/test-env/bin/pip" install --disable-pip-version-check psutil==7.0.0
+            tar -xzf "$RUNNER_TEMP/$name" -C "$RUNNER_TEMP"
+            unzip -q "$expected" -d "$RUNNER_TEMP/package"
+            export PATH="$RUNNER_TEMP/${name%.tar.gz}/bin:/usr/bin:/bin"
+            "$RUNNER_TEMP/test-env/bin/python" -B backend/tests/packaged_flow.py "$RUNNER_TEMP/package/$id"
+          fi
